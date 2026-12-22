@@ -24,6 +24,15 @@ const GIFTS = {
     kidsport: 'Donate $20 to KidSport on my behalf'
 };
 
+// Backup log: every view and gift pick is also written to a Google Sheet (Apps Script web app
+// owned by calnanteam@gmail.com), so a failed email can never lose a pick.
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwC71L90AzRX-ILnr9IhOgx0dIpfax_FKzv5sk2-rZ1N1TeAOiPXyVp21T1CBF23ijn0g/exec';
+const logSheet = async (row) => {
+    try {
+        await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row), redirect: 'follow' });
+    } catch (e) { console.error('Holiday sheet log error', e); }
+};
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 module.exports = async function handler(req, res) {
@@ -45,6 +54,7 @@ module.exports = async function handler(req, res) {
     // Click tracking: the page reports its first view per visit. Logged by email (durable record
     // in the hello@mainstreetfirm.com mailbox) with the recipient's link code, so clicks map to a person.
     if (b.event === 'view') {
+        await logSheet({ event: 'view', code: r, src: src });
         try {
             await send({
                 from: 'Mainstreet Advisory <notifications@mail.mainstreetfirm.com>',
@@ -68,11 +78,13 @@ module.exports = async function handler(req, res) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Invalid email' });
     if (/(https?:\/\/|www\.)/i.test(name) || /[\u0400-\u04FF]/.test(name + note)) return res.status(200).json({ success: true });
 
+    await logSheet({ event: 'gift', code: r, name: name, email: email, gift: GIFTS[gift], src: src, note: note });
+
     try {
         const resp = await send({
             from: 'Mainstreet Advisory <notifications@mail.mainstreetfirm.com>',
             to: ['matt@calnan.co'],
-            cc: ['hello@mainstreetfirm.com'],
+            cc: ['hello@mainstreetfirm.com', 'jane@calnan.co'],
             reply_to: email,
             subject: `[HOLIDAY-GIFT] ${name} - ${GIFTS[gift]} (code ${r || 'none'})`,
             html: `<p><b>${esc(name)}</b> (${esc(email)}) picked: <b>${esc(GIFTS[gift])}</b></p>` +
