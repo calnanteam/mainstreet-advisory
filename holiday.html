@@ -120,7 +120,7 @@
         <label class="opt"><input type="radio" name="gift" value="timhortons"> Tim Hortons (Canada)</label>
         <label class="opt"><input type="radio" name="gift" value="amazon"> Amazon</label>
         <label class="opt"><input type="radio" name="gift" value="doordash"> DoorDash</label>
-        <label class="opt"><input type="radio" name="gift" value="donate"> Donate $20 to a food bank for me</label>
+        <label class="opt"><input type="radio" name="gift" value="kidsport"> Donate $20 to KidSport (helps kids play sports)</label>
       </fieldset>
       <label class="f" for="name">Your name</label>
       <input type="text" id="name" name="name" autocomplete="name" required>
@@ -128,11 +128,11 @@
       <input type="email" id="email" name="email" autocomplete="email" required>
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="btn send" type="submit">Send my treat</button>
-      <p class="small" id="msg">One gift per person. We'll email it within a few business days.</p>
+      <p class="small" id="msg">One gift per person. We'll send all the treats out together in the next week or so.</p>
     </form>
     <div class="done" id="done">
       <h2>Merry Christmas!</h2>
-      <p>Your treat is on its way. Check your inbox in the next few business days.</p>
+      <p>Got it, thank you! We'll send all the treats out together in the next week or so.</p>
     </div>
   </aside>
 </main>
@@ -149,16 +149,21 @@
 <script>
 (function(){
   var t0=Date.now(), f=document.getElementById('giftForm'), m=document.getElementById('msg');
+  var rc=(new URLSearchParams(location.search).get('r')||'').replace(/[^a-z0-9]/gi,'').slice(0,16);
+  var srcv=''; try{ var s0=JSON.parse(sessionStorage.getItem('ms_src')||'{}'); srcv=s0.src||s0.utm_campaign||''; }catch(x){}
+  if(!sessionStorage.getItem('hv')){ sessionStorage.setItem('hv','1');
+    fetch('/api/holiday-gift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:'view',r:rc,src:srcv})}).catch(function(){});
+    if(window.gtag) gtag('event','holiday_view',{code:rc||'none'}); }
   f.addEventListener('submit', function(e){
     e.preventDefault();
     var d=new FormData(f), b={}; d.forEach(function(v,k){b[k]=v;});
     if(!b.gift||!b.name||!b.email){ m.textContent='Please pick a gift and add your name and email.'; m.style.color='#A3262A'; return; }
     b.elapsed=Date.now()-t0;
-    try{ var s=JSON.parse(sessionStorage.getItem('ms_src')||'{}'); b.src=s.src||s.utm_campaign||''; }catch(x){}
+    b.src=srcv; b.r=rc;
     var btn=f.querySelector('button'); btn.disabled=true; btn.textContent='Sending...';
     fetch('/api/holiday-gift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
       .then(function(r){ if(!r.ok) throw 0; f.style.display='none'; document.getElementById('done').style.display='block';
-        if(window.gtag) gtag('event','holiday_gift_pick',{gift:b.gift}); })
+        if(window.gtag) gtag('event','holiday_gift_pick',{gift:b.gift,code:rc||'none'}); })
       .catch(function(){ btn.disabled=false; btn.textContent='Send my treat'; m.textContent='Something went wrong. Just reply to our email with your pick and we will send it.'; m.style.color='#A3262A'; });
   });
 })();
