@@ -43,12 +43,12 @@ module.exports = async function handler(req, res) {
     });
 
     // Click tracking: the page reports its first view per visit. Logged by email (durable record
-    // in the matt@calnan.co mailbox) with the recipient's link code, so clicks map to a person.
+    // in the hello@mainstreetfirm.com mailbox) with the recipient's link code, so clicks map to a person.
     if (b.event === 'view') {
         try {
             await send({
                 from: 'Mainstreet Advisory <notifications@mail.mainstreetfirm.com>',
-                to: ['matt@calnan.co'],
+                to: ['hello@mainstreetfirm.com'],
                 subject: `[HOLIDAY-VIEW] ${r || 'no-code'}`,
                 html: `<p>Holiday page opened. Code: <b>${esc(r || 'none')}</b>. Source: ${esc(src || 'none')}. Time (UTC): ${new Date().toISOString()}</p>`
             });
